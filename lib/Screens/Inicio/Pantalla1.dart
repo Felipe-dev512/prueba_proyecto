@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'Pantalla2.dart';
+import 'Pantalla4.dart';
 
 class Pantalla1 extends StatefulWidget {
   const Pantalla1({super.key});
@@ -12,25 +13,26 @@ class Pantalla1 extends StatefulWidget {
 class _Pantalla1State extends State<Pantalla1> {
   final TextEditingController emailCtrl = TextEditingController();
   final TextEditingController passCtrl = TextEditingController();
-  bool ocultarPass = true;
+  bool cargando = false;
 
   Future<void> login() async {
     try {
+      setState(() => cargando = true);
+
       await FirebaseAuth.instance.signInWithEmailAndPassword(
         email: emailCtrl.text.trim(),
         password: passCtrl.text.trim(),
       );
 
-      // ✔ Navegar a la siguiente pantalla
-      Navigator.push(
+      Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const Pantalla2()),
       );
-
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("❌ Error: $e")),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text("❌ Error: $e")));
+    } finally {
+      setState(() => cargando = false);
     }
   }
 
@@ -39,63 +41,38 @@ class _Pantalla1State extends State<Pantalla1> {
     return Scaffold(
       appBar: AppBar(title: const Text("Iniciar Sesión")),
       body: Padding(
-        padding: const EdgeInsets.all(25.0),
+        padding: const EdgeInsets.all(25),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text(
-              "Bienvenido",
-              style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 30),
-
-            // EMAIL
             TextField(
               controller: emailCtrl,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(
-                labelText: "Correo electrónico",
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: "Email"),
             ),
-
-            const SizedBox(height: 20),
-
-            // PASSWORD
+            const SizedBox(height: 15),
             TextField(
               controller: passCtrl,
-              obscureText: ocultarPass,
-              decoration: InputDecoration(
-                labelText: "Contraseña",
-                border: const OutlineInputBorder(),
-                suffixIcon: IconButton(
-                  icon: Icon(
-                    ocultarPass ? Icons.visibility_off : Icons.visibility,
-                  ),
-                  onPressed: () {
-                    setState(() {
-                      ocultarPass = !ocultarPass;
-                    });
-                  },
-                ),
-              ),
+              decoration: const InputDecoration(labelText: "Contraseña"),
+              obscureText: true,
             ),
-
             const SizedBox(height: 30),
+            ElevatedButton(
+              onPressed: cargando ? null : login,
+              child: cargando
+                  ? const CircularProgressIndicator()
+                  : const Text("Iniciar Sesión"),
+            ),
+            const SizedBox(height: 20),
 
-            // BOTÓN LOGIN
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: login,
-                child: const Padding(
-                  padding: EdgeInsets.all(15.0),
-                  child: Text(
-                    "Iniciar Sesión",
-                    style: TextStyle(fontSize: 18),
-                  ),
-                ),
-              ),
+            // 🔹 Botón para ir al register
+            TextButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const Pantalla4()),
+                );
+              },
+              child: const Text("¿No tienes cuenta? Regístrate aquí"),
             ),
           ],
         ),
